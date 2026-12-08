@@ -4,21 +4,34 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 
+type Mode = "login" | "signup" | "forgot";
+
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "signup">("login");
+  const [mode, setMode] = useState<Mode>("login");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [show, setShow] = useState(false);
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    setBusy(true);
     setMsg("");
+    if (mode === "signup" && password !== confirm) {
+      setMsg("Passwords do not match.");
+      return;
+    }
+    setBusy(true);
 
-    if (mode === "signup") {
+    if (mode === "forgot") {
+      const { error } = await supabase.auth.resetPasswordForEmail(email, {
+        redirectTo: `${window.location.origin}/reset-password`,
+      });
+      setMsg(error ? error.message : "If that email has an account, a reset link is on its way. Check your inbox and spam folder.");
+    } else if (mode === "signup") {
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -36,8 +49,23 @@ export default function LoginPage() {
     setBusy(false);
   }
 
+  function go(m: Mode) {
+    setMode(m);
+    setMsg("");
+    setPassword("");
+    setConfirm("");
+  }
+
   const inp = "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200";
-  const ok = msg.startsWith("Account created");
+  const ok = msg.startsWith("Account created") || msg.startsWith("If that email");
+  const title = mode === "login" ? "Log in" : mode === "signup" ? "Create account" : "Reset password";
+  const sub = mode === "login" ? "Log in to your account" : mode === "signup" ? "Create a student account" : "Enter your email and we will send you a reset link";
+
+  const eye = (
+    <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-sky-700">
+      {show ? "Hide" : "Show"}
+    </button>
+  );
 
   return (
     <main className="min-h-screen bg-sky-50 md:grid md:grid-cols-2">
@@ -55,58 +83,44 @@ export default function LoginPage() {
         <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
           <div>
             <div className="text-[11px] font-semibold uppercase tracking-widest text-sky-700">Document services</div>
-            <h1 className="mt-1 text-2xl font-bold text-night-900">{mode === "login" ? "Log in" : "Create account"}<span className="text-sky-500">.</span></h1>
-            <p className="mt-1 text-sm text-slate-500">
-              {mode === "login" ? "Log in to your account" : "Create a student account"}
-            </p>
+            <h1 className="mt-1 text-2xl font-bold text-night-900">{title}<span className="text-sky-500">.</span></h1>
+            <p className="mt-1 text-sm text-slate-500">{sub}</p>
           </div>
 
           {mode === "signup" && (
-            <input
-              className={inp}
-              placeholder="Full name"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-            />
+            <input className={inp} placeholder="Full name" value={fullName} onChange={(e) => setFullName(e.target.value)} required />
           )}
-          <input
-            className={inp}
-            type="email"
-            placeholder="Institutional email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <input
-            className={inp}
-            type="password"
-            placeholder="Password (min. 6 characters)"
-            minLength={6}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            required
-          />
+          <input className={inp} type="email" placeholder="Institutional email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+
+          {mode !== "forgot" && (
+            <div className="relative">
+              <input className={`${inp} pr-16`} type={show ? "text" : "password"} placeholder="Password (min. 6 characters)" minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} required />
+              {eye}
+            </div>
+          )}
+          {mode === "signup" && (
+            <input className={inp} type={show ? "text" : "password"} placeholder="Confirm password" minLength={6} value={confirm} onChange={(e) => setConfirm(e.target.value)} required />
+          )}
+
+          {mode === "login" && (
+            <div className="text-right">
+              <button type="button" onClick={() => go("forgot")} className="text-sm text-sky-700 underline">Forgot password?</button>
+            </div>
+          )}
 
           {msg && <p className={`text-sm ${ok ? "text-emerald-700" : "text-red-700"}`}>{msg}</p>}
 
-          <button
-            disabled={busy}
-            className="w-full rounded-xl bg-night-900 py-2.5 text-sm font-semibold text-white hover:bg-night-800 disabled:opacity-60"
-          >
-            {busy ? "Please wait..." : mode === "login" ? "Log in" : "Sign up"}
+          <button disabled={busy} className="w-full rounded-xl bg-night-900 py-2.5 text-sm font-semibold text-white hover:bg-night-800 disabled:opacity-60">
+            {busy ? "Please wait..." : mode === "login" ? "Log in" : mode === "signup" ? "Sign up" : "Send reset link"}
           </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setMode(mode === "login" ? "signup" : "login");
-              setMsg("");
-            }}
-            className="w-full text-sm text-sky-700 underline"
-          >
-            {mode === "login" ? "No account? Sign up" : "Have an account? Log in"}
-          </button>
+          {mode === "forgot" ? (
+            <button type="button" onClick={() => go("login")} className="w-full text-sm text-sky-700 underline">Back to log in</button>
+          ) : (
+            <button type="button" onClick={() => go(mode === "login" ? "signup" : "login")} className="w-full text-sm text-sky-700 underline">
+              {mode === "login" ? "No account? Sign up" : "Have an account? Log in"}
+            </button>
+          )}
         </form>
       </section>
     </main>
