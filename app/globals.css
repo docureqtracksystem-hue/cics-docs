@@ -26,3 +26,19 @@ body {
 }
 
 body { background: #fff !important; color: #171717 !important; }
+
+@theme {
+  --color-brand-50: #e6f0f5;
+  --color-brand-900: #0b4f6c;
+}
+
+@theme {
+  --color-brand-50: #e6f0f5;
+  --color-brand-900: #0b4f6c;
+}
+
+@theme {
+  --color-night-950: #050f20;
+  --color-night-900: #0a2342;
+  --color-night-800: #123a6b;
+}

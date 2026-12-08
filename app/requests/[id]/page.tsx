@@ -29,6 +29,9 @@ const LABEL: Record<string, string> = {
   Rejected: "Reject", Processing: "Start processing", "Ready for Release": "Mark ready for release", Completed: "Record release",
 };
 const fmt = (t: string) => new Date(t).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short" });
+const card = "rounded-2xl border border-slate-200 bg-white p-5";
+const inp = "w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200";
+const label = "text-[11px] font-semibold uppercase tracking-widest text-slate-500";
 
 function Detail({ p }: { p: Profile }) {
   const { id } = useParams<{ id: string }>();
@@ -81,55 +84,81 @@ function Detail({ p }: { p: Profile }) {
 
   if (!r) return <p>{msg || "Loading..."}</p>;
   const visible = cms.filter((c) => staff || !c.is_internal);
-  const card = "bg-white rounded-xl border p-4";
   return (
-    <div className="space-y-4">
-      <Link href="/requests" className="text-sm text-red-900 underline">← Back</Link>
-      <h1 className="text-xl font-bold">{r.ref_no} <Pill s={r.status} /></h1>
+    <div className="max-w-3xl space-y-5">
+      <Link href="/requests" className="text-sm font-medium text-sky-700 hover:underline">&larr; Back to requests</Link>
+      <div>
+        <div className="text-[11px] font-semibold uppercase tracking-widest text-sky-700">Document request</div>
+        <h1 className="mt-1 flex flex-wrap items-center gap-3 text-3xl font-bold text-night-900">
+          <span className="font-mono text-2xl">{r.ref_no}</span> <Pill s={r.status} />
+        </h1>
+      </div>
+
       <div className={card}>
-        <h2 className="font-semibold">{r.document_types?.name}</h2>
-        {staff && <p className="text-sm">Student: {r.profiles?.full_name} ({r.profiles?.student_number ?? "-"}, {r.profiles?.program ?? "-"})</p>}
-        <p className="text-sm text-gray-600">Qty {r.quantity} · {r.collection_method}<br />Purpose: {r.purpose}</p>
-        {atts.map((a) => <button key={a.id} onClick={() => openFile(a.storage_path)} className="block text-sm text-red-900 underline mt-1">📎 {a.file_name}</button>)}
-        {visible.map((c) => (
-          <div key={c.id} className={`mt-2 p-2 rounded text-sm ${c.is_internal ? "border-l-4 border-amber-500 bg-amber-50" : "bg-red-50"}`}>
-            <b>{c.profiles?.full_name ?? "CICS Staff"}{c.is_internal ? " (internal)" : ""}:</b> {c.body}
+        <h2 className="text-lg font-semibold text-night-900">{r.document_types?.name}</h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          {staff && (
+            <div className="sm:col-span-2">
+              <div className={label}>Student</div>
+              <div className="mt-1 text-sm text-slate-800">{r.profiles?.full_name} ({r.profiles?.student_number ?? "-"}, {r.profiles?.program ?? "-"})</div>
+            </div>
+          )}
+          <div><div className={label}>Quantity</div><div className="mt-1 text-sm text-slate-800">{r.quantity}</div></div>
+          <div><div className={label}>Collection</div><div className="mt-1 text-sm text-slate-800">{r.collection_method}</div></div>
+          <div className="sm:col-span-2"><div className={label}>Purpose</div><div className="mt-1 text-sm text-slate-800">{r.purpose}</div></div>
+        </div>
+        {atts.length > 0 && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {atts.map((a) => (
+              <button key={a.id} onClick={() => openFile(a.storage_path)} className="rounded-xl border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-medium text-night-900 hover:bg-sky-100">Attachment: {a.file_name}</button>
+            ))}
           </div>
-        ))}
+        )}
+        {visible.length > 0 && (
+          <div className="mt-4 space-y-2">
+            <div className={label}>Notes</div>
+            {visible.map((c) => (
+              <div key={c.id} className={`rounded-xl p-3 text-sm ${c.is_internal ? "border-l-4 border-amber-500 bg-amber-50" : "bg-sky-50"}`}>
+                <b>{c.profiles?.full_name ?? "CICS Staff"}{c.is_internal ? " (internal)" : ""}:</b> {c.body}
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {!staff && r.status === "For Correction" && (
         <div className={card}>
-          <h2 className="font-semibold mb-2">Respond to correction</h2>
-          <input className="w-full border rounded-lg p-2 bg-white" value={purpose} onChange={(e) => setPurpose(e.target.value)} />
-          <button onClick={() => change("Resubmitted")} className="mt-2 bg-red-900 text-white rounded-lg px-4 py-2">Resubmit</button>
+          <h2 className="mb-2 font-semibold text-night-900">Respond to correction</h2>
+          <input className={inp} value={purpose} onChange={(e) => setPurpose(e.target.value)} />
+          <button onClick={() => change("Resubmitted")} className="mt-3 rounded-xl bg-night-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-night-800">Resubmit</button>
         </div>
       )}
       {!staff && ["Submitted", "Under Review", "Resubmitted"].includes(r.status) && (
-        <button onClick={() => change("Cancelled")} className="bg-red-700 text-white rounded-lg px-4 py-2">Cancel request</button>
+        <button onClick={() => change("Cancelled")} className="rounded-xl bg-red-700 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-800">Cancel request</button>
       )}
 
       {staff && (
         <div className={card}>
-          <h2 className="font-semibold mb-2">Faculty actions</h2>
-          <textarea className="w-full border rounded-lg p-2 bg-white" rows={2} placeholder="Note or reason (required to reject or return)" value={note} onChange={(e) => setNote(e.target.value)} />
-          <label className="text-sm flex items-center gap-2 mt-1"><input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} /> Internal note (hidden from student)</label>
-          <div className="flex flex-wrap gap-2 mt-2">
+          <h2 className="mb-2 font-semibold text-night-900">Faculty actions</h2>
+          <textarea className={inp} rows={2} placeholder="Note or reason (required to reject or return)" value={note} onChange={(e) => setNote(e.target.value)} />
+          <label className="mt-2 flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} /> Internal note (hidden from student)</label>
+          <div className="mt-3 flex flex-wrap gap-2">
             {(NEXT[r.status] ?? []).map((n) => (
-              <button key={n} onClick={() => change(n)} className={`rounded-lg px-3 py-1 text-white ${n === "Rejected" ? "bg-red-700" : "bg-red-900"}`}>{LABEL[n]}</button>
+              <button key={n} onClick={() => change(n)} className={`rounded-xl px-4 py-2 text-sm font-semibold text-white ${n === "Rejected" ? "bg-red-700 hover:bg-red-800" : "bg-night-900 hover:bg-night-800"}`}>{LABEL[n]}</button>
             ))}
-            <button onClick={addNote} className="rounded-lg px-3 py-1 border border-red-900 text-red-900">Add note only</button>
+            <button onClick={addNote} className="rounded-xl border border-night-900 px-4 py-2 text-sm font-semibold text-night-900 hover:bg-sky-50">Add note only</button>
           </div>
         </div>
       )}
       {msg && <p className="text-sm text-red-700">{msg}</p>}
 
       <div className={card}>
-        <h2 className="font-semibold mb-2">Timeline</h2>
+        <h2 className="mb-4 font-semibold text-night-900">Timeline</h2>
         {hist.map((h) => (
-          <div key={h.id} className="border-l-2 border-red-900 pl-3 mb-3">
-            <b>{h.to_status}</b>{h.remarks ? ` · ${h.remarks}` : ""}
-            <div className="text-xs text-gray-500">{fmt(h.created_at)} · {h.profiles?.full_name ?? "CICS Staff"}</div>
+          <div key={h.id} className="relative mb-4 border-l-2 border-sky-300 pl-4 last:mb-0">
+            <span className="absolute -left-[7px] top-1.5 h-3 w-3 rounded-full bg-night-900" />
+            <div className="text-sm"><b className="text-night-900">{h.to_status}</b>{h.remarks ? <span className="text-slate-700"> &middot; {h.remarks}</span> : null}</div>
+            <div className="text-xs text-slate-500">{fmt(h.created_at)} &middot; {h.profiles?.full_name ?? "CICS Staff"}</div>
           </div>
         ))}
       </div>
@@ -140,5 +169,3 @@ function Detail({ p }: { p: Profile }) {
 export default function Page() {
   return <Shell>{(p) => <Detail p={p} />}</Shell>;
 }
-
-

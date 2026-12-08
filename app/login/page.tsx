@@ -36,63 +36,79 @@ export default function LoginPage() {
     setBusy(false);
   }
 
-  return (
-    <main className="min-h-screen flex items-center justify-center bg-gray-100 p-4">
-      <form onSubmit={submit} className="w-full max-w-sm bg-white rounded-xl shadow p-6 space-y-4">
-        <div>
-          <h1 className="text-xl font-bold text-red-900">CICS Document Requests</h1>
-          <p className="text-sm text-gray-500">
-            {mode === "login" ? "Log in to your account" : "Create a student account"}
-          </p>
-        </div>
+  const inp = "w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-sky-500 focus:ring-2 focus:ring-sky-200";
+  const ok = msg.startsWith("Account created");
 
-        {mode === "signup" && (
+  return (
+    <main className="min-h-screen bg-sky-50 md:grid md:grid-cols-2">
+      <section className="flex flex-col items-center justify-center bg-night-900 px-6 py-10 text-center text-white md:py-0">
+        <div className="flex items-center gap-4">
+          <img src="/zppsu-logo.png" alt="ZPPSU" className="h-16 w-16 object-contain md:h-24 md:w-24" />
+          <img src="/cics-logo.png" alt="CICS" className="h-16 w-16 rounded-full bg-white object-contain p-0.5 md:h-24 md:w-24" />
+        </div>
+        <div className="mt-5 text-[11px] font-semibold uppercase tracking-widest text-sky-300">Zamboanga Peninsula Polytechnic State University</div>
+        <h2 className="mt-2 text-2xl font-bold md:text-3xl">College of Information and Computing Sciences</h2>
+        <p className="mt-2 hidden max-w-sm text-sm text-sky-200/80 md:block">Request school documents and follow each request from submission through release.</p>
+      </section>
+
+      <section className="flex items-center justify-center p-4 md:p-10">
+        <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div>
+            <div className="text-[11px] font-semibold uppercase tracking-widest text-sky-700">Document services</div>
+            <h1 className="mt-1 text-2xl font-bold text-night-900">{mode === "login" ? "Log in" : "Create account"}<span className="text-sky-500">.</span></h1>
+            <p className="mt-1 text-sm text-slate-500">
+              {mode === "login" ? "Log in to your account" : "Create a student account"}
+            </p>
+          </div>
+
+          {mode === "signup" && (
+            <input
+              className={inp}
+              placeholder="Full name"
+              value={fullName}
+              onChange={(e) => setFullName(e.target.value)}
+              required
+            />
+          )}
           <input
-            className="w-full border rounded-lg p-2"
-            placeholder="Full name"
-            value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            className={inp}
+            type="email"
+            placeholder="Institutional email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             required
           />
-        )}
-        <input
-          className="w-full border rounded-lg p-2"
-          type="email"
-          placeholder="Institutional email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <input
-          className="w-full border rounded-lg p-2"
-          type="password"
-          placeholder="Password (min. 6 characters)"
-          minLength={6}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
+          <input
+            className={inp}
+            type="password"
+            placeholder="Password (min. 6 characters)"
+            minLength={6}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
 
-        {msg && <p className="text-sm text-red-700">{msg}</p>}
+          {msg && <p className={`text-sm ${ok ? "text-emerald-700" : "text-red-700"}`}>{msg}</p>}
 
-        <button
-          disabled={busy}
-          className="w-full bg-red-900 text-white rounded-lg p-2 disabled:opacity-60"
-        >
-          {busy ? "Please wait..." : mode === "login" ? "Log in" : "Sign up"}
-        </button>
+          <button
+            disabled={busy}
+            className="w-full rounded-xl bg-night-900 py-2.5 text-sm font-semibold text-white hover:bg-night-800 disabled:opacity-60"
+          >
+            {busy ? "Please wait..." : mode === "login" ? "Log in" : "Sign up"}
+          </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setMode(mode === "login" ? "signup" : "login");
-            setMsg("");
-          }}
-          className="w-full text-sm text-red-900 underline"
-        >
-          {mode === "login" ? "No account? Sign up" : "Have an account? Log in"}
-        </button>
-      </form>
+          <button
+            type="button"
+            onClick={() => {
+              setMode(mode === "login" ? "signup" : "login");
+              setMsg("");
+            }}
+            className="w-full text-sm text-sky-700 underline"
+          >
+            {mode === "login" ? "No account? Sign up" : "Have an account? Log in"}
+          </button>
+        </form>
+      </section>
     </main>
   );
 }
